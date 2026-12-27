@@ -23,7 +23,7 @@ async def test_create_recipe(client: TestClient, clean_db):
     assert data["title"] == recipe_data["title"]
     assert data["description"] == recipe_data["description"]
     assert data["visibility"] == recipe_data["visibility"]
-    assert "id" in data
+    assert "_id" in data
     assert "author_id" in data
 
 
@@ -279,3 +279,19 @@ async def test_filter_recipes_by_tags(client: TestClient, clean_db):
     data = response.json()
     assert len(data) == 1
     assert "dessert" in data[0]["tags"]
+
+
+@pytest.mark.integration
+async def test_random_recipes(client: TestClient, clean_db):
+    """Test random recipes are not mistaken for a recipe id."""
+    auth_data = await register_and_login(client)
+    client.post(
+        "/api/v1/recipes/",
+        json=create_test_recipe_data(title="Public", visibility="public"),
+        headers=auth_data["headers"]
+    )
+    
+    response = client.get("/api/v1/recipes/random?limit=5")
+    
+    assert response.status_code == 200
+    assert [r["title"] for r in response.json()] == ["Public"]

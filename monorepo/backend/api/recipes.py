@@ -48,6 +48,16 @@ async def read_favorite_recipes(
 ):
     return await service.list_favorite_recipes(current_user.id, skip, limit)
 
+# Must stay above /{recipe_id}, otherwise "random" is matched as a recipe id.
+@router.get("/random", response_model=List[RecipeResponse])
+async def read_random_recipes(
+    limit: int = Query(default=5, ge=1, le=20),
+    current_user: Optional[UserInDB] = Depends(get_current_user_optional),
+    service: RecipeService = Depends(get_recipe_service)
+):
+    user_id = current_user.id if current_user else None
+    return await service.get_random_recipes(limit, user_id)
+
 @router.get("/{recipe_id}", response_model=RecipeResponse)
 async def read_recipe(
     recipe_id: str,
@@ -93,12 +103,3 @@ async def read_public_recipes(
 ):
     user_id = current_user.id if current_user else None
     return await service.list_recipes(user_id, skip, limit, search, tags)
-
-@router.get("/random", response_model=List[RecipeResponse])
-async def read_random_recipes(
-    limit: int = Query(default=5, ge=1, le=20),
-    current_user: Optional[UserInDB] = Depends(get_current_user_optional),
-    service: RecipeService = Depends(get_recipe_service)
-):
-    user_id = current_user.id if current_user else None
-    return await service.get_random_recipes(limit, user_id)

@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, UploadFile, File
 from services.ai_service import AIService, get_ai_service
 from domain.agent import ChatRequest, ChatResponse, IngredientsRequest, ConsultRequest
-from api.deps import get_current_active_user
+from services.recipe_service import RecipeService
+from api.deps import get_current_active_user, get_recipe_service
 from domain.user import UserInDB
 from core.ratelimit import limiter
 from fastapi import Request
@@ -58,11 +59,13 @@ async def analyze_video_recipe(
     chat_data: ChatRequest,
     request: Request,
     ai_service: AIService = Depends(get_ai_service),
+    recipe_service: RecipeService = Depends(get_recipe_service),
     current_user: UserInDB = Depends(get_current_active_user)
 ):
     """
     Analyze a video and update an existing recipe with the details.
     """
+    await recipe_service.ensure_can_update(recipe_id, current_user.id)
     success = await ai_service.analyze_video_and_update_recipe(recipe_id, chat_data.message)
     if not success:
         return {"status": "error", "message": "Failed to update recipe from AI analysis"}

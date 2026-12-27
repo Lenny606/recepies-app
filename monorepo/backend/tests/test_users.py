@@ -20,7 +20,7 @@ async def test_get_current_user(client: TestClient, clean_db):
     assert response.status_code == 200
     data = response.json()
     assert data["email"] == auth_data["user"]["email"]
-    assert "id" in data
+    assert "_id" in data
     assert "hashed_password" not in data
 
 
@@ -34,11 +34,12 @@ def test_get_current_user_unauthenticated(client: TestClient, clean_db):
 
 
 @pytest.mark.integration
-async def test_list_users_as_admin(client: TestClient, clean_db):
+async def test_list_users_as_admin(client: TestClient, clean_db, test_db):
     """Test that admin can list all users."""
     # Create admin user
     admin_data = create_test_admin_data()
     admin_auth = await register_and_login(client, admin_data)
+    test_db.users.update_one({"email": admin_data["email"]}, {"$set": {"role": "admin"}})
     
     # Create regular user
     await register_and_login(client)

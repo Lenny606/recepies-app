@@ -15,8 +15,23 @@ def test_register_user(client: TestClient, clean_db):
     assert data["email"] == user_data["email"]
     assert data["is_active"] is True
     assert data["role"] == "user"
-    assert "id" in data
+    assert "_id" in data
     assert "hashed_password" not in data
+
+
+@pytest.mark.integration
+def test_register_ignores_role_and_active_flag(client: TestClient, clean_db, test_db):
+    """Test that a client cannot choose its own role or active state."""
+    user_data = {**create_test_admin_data(), "is_active": False}
+    
+    response = client.post("/api/v1/auth/register", json=user_data)
+    
+    assert response.status_code == 200
+    assert response.json()["role"] == "user"
+    assert response.json()["is_active"] is True
+    stored = test_db.users.find_one({"email": user_data["email"]})
+    assert stored["role"] == "user"
+    assert stored["is_active"] is True
 
 
 @pytest.mark.integration
@@ -109,12 +124,12 @@ def test_refresh_token(client: TestClient, clean_db):
         }
     )
     
-    access_token = login_response.json()["access_token"]
+    refresh_token = login_response.json()["refresh_token"]
     
     # Refresh token
     response = client.post(
         "/api/v1/auth/refresh",
-        headers={"Authorization": f"Bearer {access_token}"}
+        json={"refresh_token": refresh_token}
     )
     
     assert response.status_code == 200
