@@ -48,6 +48,14 @@ class RecipeService:
             
         return self._prepare_recipe_response(recipe, current_user_id)
 
+    async def ensure_can_update(self, recipe_id: str, current_user_id: str) -> None:
+        recipe = await self.recipe_repo.get_by_id(recipe_id)
+        if not recipe:
+            raise HTTPException(status_code=404, detail="Recipe not found")
+
+        if recipe.author_id != current_user_id:
+            raise HTTPException(status_code=403, detail="Not authorized to update this recipe")
+
     async def update_recipe(self, recipe_id: str, update_in: RecipeUpdate, current_user_id: str) -> RecipeResponse:
         recipe = await self.recipe_repo.get_by_id(recipe_id)
         if not recipe:

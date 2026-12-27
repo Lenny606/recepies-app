@@ -1,6 +1,6 @@
 from fastapi import HTTPException, status
 from repository.user_repository import UserRepository
-from domain.user import UserCreate, UserInDB, UserResponse
+from domain.user import UserCreate, UserInDB, UserResponse, UserRole
 from auth.security import get_password_hash, verify_password
 from auth.jwt import create_access_token, create_refresh_token
 
@@ -22,8 +22,8 @@ class AuthService:
         user_data = {
             "email": user_create.email,
             "hashed_password": hashed_pw,
-            "role": user_create.role,
-            "is_active": user_create.is_active
+            "role": UserRole.USER,
+            "is_active": True
         }
 
         created_user = await self.user_repo.create_user(user_data)
